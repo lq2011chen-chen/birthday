@@ -5,14 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>🎂 生日快乐，LQ！</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
 
   *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
     min-height: 100vh;
     background: linear-gradient(145deg, #1a0a2e 0%, #2d1b4e 25%, #4a2c6d 50%, #6b3fa0 75%, #8b5cf6 100%);
-    font-family: 'Noto Sans SC', sans-serif;
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
     overflow-x: hidden;
     display: flex;
     justify-content: center;
@@ -223,7 +222,7 @@
 
   /* ===== 标题 ===== */
   .greeting {
-    font-family: 'Ma Shan Zheng', cursive;
+    font-family: 'Ma Shan Zheng', 'KaiTi', 'STKaiti', serif;
     font-size: 46px;
     color: #ffd700;
     text-transform: uppercase;
@@ -549,7 +548,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: 'Ma Shan Zheng', cursive;
+    font-family: 'Ma Shan Zheng', 'KaiTi', 'STKaiti', serif;
     font-size: 32px;
     color: #ffd700;
     text-shadow: 0 2px 20px rgba(255, 215, 0, 0.3);
@@ -640,6 +639,10 @@
     .flame { width: 8px; height: 14px; top: -14px; }
   }
 </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <noscript><style>.card { opacity: 1 !important; }</style></noscript>
 </head>
 <body>
 
@@ -669,7 +672,6 @@
 <!-- 背景音乐 -->
 <audio id="bgMusic" loop preload="auto">
   <source src="7.28_audio.m4a" type="audio/mp4">
-  <source src="7.28.mov" type="video/quicktime">
 </audio>
 
 <div class="card">
@@ -711,7 +713,6 @@
       <div class="video-glow"></div>
       <video autoplay loop muted playsinline preload="auto" poster="2.jpg">
         <source src="7.28.mp4" type="video/mp4">
-        <source src="7.28.mov" type="video/quicktime">
       </video>
       <div class="video-item-label">Happy Birthday</div>
     </div>
@@ -823,64 +824,72 @@
     const audio = document.getElementById('bgMusic');
     const toggle = document.getElementById('musicToggle');
     let isPlaying = false;
+    let audioReady = false;
 
-    // 尝试跳过前几秒
+    // 检测音频是否已加载
+    audio.addEventListener('canplaythrough', function() {
+      audioReady = true;
+    });
+    audio.addEventListener('error', function() {
+      console.log('Audio source not available');
+    });
+
+    // 跳过前几秒
     audio.addEventListener('loadedmetadata', function() {
-      // 跳过前 3 秒
       const skipAhead = 3;
       if (audio.duration > skipAhead + 1) {
         audio.currentTime = skipAhead;
       }
     });
 
-    // 尝试自动播放（浏览器策略限制下可能需要用户点击后生效）
-    function startAudio() {
+    // 尝试播放（处理浏览器自动播放策略）
+    function tryPlay() {
+      if (isPlaying) return Promise.resolve();
       return audio.play().then(() => {
         toggle.classList.add('playing');
         toggle.textContent = '♫';
         isPlaying = true;
       }).catch(() => {
-        // 浏览器拦截了自动播放，等用户首次交互
+        // 浏览器拦截了，等用户操作
       });
     }
 
-    // 页面加载后立即尝试开启音乐
+    // 先尝试加载，然后自动播放
+    audio.load();
     document.addEventListener('DOMContentLoaded', function() {
-      setTimeout(startAudio, 500);
+      setTimeout(tryPlay, 800);
     });
 
-    toggle.addEventListener('click', function() {
+    // 点击音符按钮切换
+    toggle.addEventListener('click', function(e) {
+      e.stopPropagation();
       if (isPlaying) {
         audio.pause();
         toggle.classList.remove('playing');
         toggle.textContent = '♪';
         isPlaying = false;
       } else {
-        audio.currentTime = Math.max(0, audio.currentTime || 3);
-        audio.play().then(() => {
-          toggle.classList.add('playing');
-          toggle.textContent = '♫';
-          isPlaying = true;
-        }).catch(() => {});
+        if (audio.currentTime < 1) audio.currentTime = 3;
+        tryPlay();
       }
     });
 
-    // 首次点击页面作为 autoplay 兜底
-    document.addEventListener('click', function initAudio() {
-      if (!isPlaying && audio.paused) {
-        audio.play().then(() => {
-          toggle.classList.add('playing');
-          toggle.textContent = '♫';
-          isPlaying = true;
-        }).catch(() => {});
+    // 用户首次点击页面任意位置时尝试播放
+    const pageFirstClick = function() {
+      if (!isPlaying) {
+        if (audio.currentTime < 1) audio.currentTime = 3;
+        tryPlay();
       }
-    }, { once: true });
+      document.removeEventListener('click', pageFirstClick);
+      document.removeEventListener('touchstart', pageFirstClick);
+    };
+    document.addEventListener('click', pageFirstClick);
+    document.addEventListener('touchstart', pageFirstClick);
 
-    // 音乐循环时保持状态同步
+    // 循环时跳过开头
     audio.addEventListener('ended', function() {
-      // loop 属性会自动重播
       if (audio.loop) {
-        audio.currentTime = 3; // 循环时也跳过开头几秒
+        audio.currentTime = 3;
       }
     });
 
